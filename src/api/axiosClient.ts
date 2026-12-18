@@ -2,10 +2,12 @@ import { create } from 'axios'
 
 import { REQUEST_TIMEOUT } from '@/constants'
 
-const API_BASE_URL = 'https://zoopatrol-dev.onrender.com'
+const baseURL = process.env.EXPO_PUBLIC_API_BASE_URL
+
+if (!baseURL) throw new Error('Missing EXPO_PUBLIC_API_BASE_URL')
 
 export const client = create({
-  baseURL: API_BASE_URL, // change to env
+  baseURL,
   timeout: REQUEST_TIMEOUT,
   headers: {
     Accept: 'application/json',
