@@ -41,3 +41,13 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+!.env.example
+
+
+
+# Android signing credentials
+/credentials/
+/credentials.json
+*.jks
+*.keystore

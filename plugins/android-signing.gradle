@@ -1,0 +1,76 @@
+import groovy.json.JsonSlurper
+
+// Let EAS manage signing credentials
+if (System.getenv("EAS_BUILD") == "true") {
+    return
+}
+
+def projectRoot = rootDir.parentFile
+
+def variants = [
+    'ua.zoopatrol.dev': 'development',
+    'ua.zoopatrol': 'production'
+]
+
+def applicationId = android.defaultConfig.applicationId
+def variant = variants[applicationId]
+
+if (!variant) {
+    throw new GradleException(
+        "Unknown application ID: ${applicationId}"
+    )
+}
+
+// Prevent building with outdated native configuration
+def requestedVariant = System.getenv("APP_VARIANT")
+
+if (requestedVariant && requestedVariant != variant) {
+    throw new GradleException(
+        "Run prebuild for ${requestedVariant} first."
+    )
+}
+
+// Read credentials
+def credentialsFile = new File(
+    projectRoot,
+    "credentials/android/${variant}.json"
+)
+
+if (!credentialsFile.isFile()) {
+    throw new GradleException(
+        "Missing credentials for ${variant}"
+    )
+}
+
+def credentials = new JsonSlurper()
+    .parse(credentialsFile)
+    .android
+    .keystore
+
+def keystoreFile = new File(
+    projectRoot,
+    credentials.keystorePath
+)
+
+if (!keystoreFile.isFile()) {
+    throw new GradleException(
+        "Missing keystore for ${variant}"
+    )
+}
+
+// Configure signing
+def signing = android.signingConfigs.maybeCreate("zooPatrol")
+
+signing.storeFile = keystoreFile
+signing.storePassword = credentials.keystorePassword
+signing.keyAlias = credentials.keyAlias
+signing.keyPassword = credentials.keyPassword
+
+// Apply signing configuration
+if (variant == 'development') {
+    android.buildTypes.debug.signingConfig = signing
+}
+
+android.buildTypes.release.signingConfig = signing
+
+println("ZooPatrol signing configured for ${variant}")
